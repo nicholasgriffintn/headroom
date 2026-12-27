@@ -77,6 +77,20 @@ final class FileRemovalTests {
         #expect(DiskMeasure.reclaimableBytes(at: folder) == 0)
     }
 
+    @Test func explorerGroupsNestedFilesWithoutFollowingLinksOrCountingHardLinksTwice() throws {
+        let nested = try makeFolder("root/build/debug")
+        let outside = try makeFolder("outside")
+        let root = home.appendingPath("root")
+        try files.createSymbolicLink(atPath: root.appendingPath("alias"), withDestinationPath: outside)
+        try files.linkItem(atPath: nested.appendingPath("file"), toPath: nested.appendingPath("other"))
+        let report = StorageBreakdown(path: root)
+        #expect(report.complete)
+        #expect(report.entries.map(\.name) == ["build"])
+        #expect(report.allocated == 65_536)
+        #expect(report.largeFiles.isEmpty)
+        #expect(!StorageBreakdown(path: root.appendingPath("missing")).complete)
+    }
+
     @Test func sharedClonesAreNotCounted() throws {
         let folder = try makeFolder("node_modules")
         #expect(clonefile(folder.appendingPath("file"), home.appendingPath("clone"), 0) == 0)

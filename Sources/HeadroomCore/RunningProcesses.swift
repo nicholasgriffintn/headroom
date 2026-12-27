@@ -28,6 +28,9 @@ public struct RunningProcesses: Sendable {
     }
 
     private static func normalised(_ commandLine: String) -> String {
+        if let bundle = commandLine.range(of: ".app/Contents/MacOS/") {
+            return String(commandLine[bundle.upperBound...])
+        }
         let parts = commandLine.split(separator: " ", maxSplits: 1)
         guard let first = parts.first else { return "" }
         let name = (String(first) as NSString).lastPathComponent

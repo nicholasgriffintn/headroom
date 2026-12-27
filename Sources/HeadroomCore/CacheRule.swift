@@ -5,12 +5,15 @@ public struct CacheRule: Hashable, Sendable {
     public let path: String
     let blockingCommands: [String]
     let minimumAge: TimeInterval
+    let review: String?
 
-    init(_ title: String, _ path: String, blockedBy blockingCommands: [String] = [], minimumAge: TimeInterval = 0) {
+    init(_ title: String, _ path: String, blockedBy blockingCommands: [String] = [],
+         minimumAge: TimeInterval = 0, review: String? = nil) {
         self.title = title
         self.path = path
         self.blockingCommands = blockingCommands
         self.minimumAge = minimumAge
+        self.review = review
     }
 
     static func all(home: String) -> [CacheRule] {
@@ -34,7 +37,8 @@ public struct CacheRule: Hashable, Sendable {
             .flatMap(children)
             .filter { ($0 as NSString).lastPathComponent.hasPrefix("update.") }
             .map { CacheRule("Old app update", $0, minimumAge: 7 * .day) }
-        return (single + npx + derivedData + updates).filter { FileFacts.isLocalDirectory($0.path, under: home) }
+        let rules = single + npx + derivedData + updates + ReviewCaches.rules(home: home)
+        return rules.filter { FileFacts.isLocalDirectory($0.path, under: home) }
     }
 
     private static func children(of path: String) -> [String] {

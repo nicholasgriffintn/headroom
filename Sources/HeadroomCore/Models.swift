@@ -44,6 +44,14 @@ public struct CleanupItem: Identifiable, Sendable {
     public let bytes: Int64
     public let verdict: Verdict
     public let target: Target
+    public var canBatch: Bool {
+        guard Cleaner.isAllowed(verdict, authority: .approvedByUser) else { return false }
+        switch target {
+        case .buildFolder, .cache: return true
+        case .protectedCheckout, .worktree, .simulatorRuntime: return false
+        }
+    }
+
     public var isUnmeasured: Bool {
         if case .protectedCheckout = target { return true }
         return false

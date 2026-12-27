@@ -32,29 +32,19 @@ public enum DiskMeasure {
     }
 
     public static func reclaimableBytes(at path: String, skippingFoldersNamed skipped: Set<String> = []) -> Int64 {
-        guard let root = strdup(path) else { return 0 }
-        defer { free(root) }
-        var roots: [UnsafeMutablePointer<CChar>?] = [root, nil]
-        guard let stream = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return 0 }
-        defer { fts_close(stream) }
-
         var total: Int64 = 0
         var linksSeen: [FileIdentity: Int] = [:]
-        while let entry = fts_read(stream) {
-            if Int32(entry.pointee.fts_info) == FTS_D, !skipped.isEmpty,
-               skipped.contains((String(cString: entry.pointee.fts_path) as NSString).lastPathComponent) {
-                fts_set(stream, entry, FTS_SKIP)
-                continue
-            }
-            guard Int32(entry.pointee.fts_info) == FTS_F, let info = entry.pointee.fts_statp else { continue }
-            if info.pointee.st_nlink > 1 {
-                let identity = FileIdentity(device: info.pointee.st_dev, inode: info.pointee.st_ino)
+        let complete = FileTree.walk(path, skipping: skipped) { entry in
+            guard !entry.isDirectory else { return }
+            let info = entry.info
+            if info.st_nlink > 1 {
+                let identity = FileIdentity(device: info.st_dev, inode: info.st_ino)
                 linksSeen[identity, default: 0] += 1
-                guard linksSeen[identity] == Int(info.pointee.st_nlink) else { continue }
+                guard linksSeen[identity] == Int(info.st_nlink) else { return }
             }
-            total += privateBytes(entry.pointee.fts_accpath)
+            total += privateBytes(entry.path)
         }
-        return total
+        return complete ? total : 0
     }
 
     private static func privateBytes(_ path: UnsafePointer<CChar>) -> Int64 {

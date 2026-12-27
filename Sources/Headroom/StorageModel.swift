@@ -28,10 +28,11 @@ final class StorageModel {
 
     var isBusy: Bool { activity != .idle }
 
-    func start() {
+    func start(review: Bool) {
         Task {
-            await Background.run { HoldingFolder().finishInterruptedRemovals() }
+            if !review { await Background.run { HoldingFolder().finishInterruptedRemovals() } }
             activity = .idle
+            if review { await scan() }
             while !Task.isCancelled {
                 await check()
                 try? await Task.sleep(for: Self.checkInterval)
@@ -73,6 +74,11 @@ final class StorageModel {
     func cleanEverythingSafe() {
         guard !isBusy, let items = report?.automatic, !items.isEmpty else { return }
         Task { await clean(items, authority: .automatic) }
+    }
+
+    func approveBatch(_ items: [CleanupItem]) {
+        guard !items.isEmpty, items.allSatisfy(\.canBatch) else { return }
+        Task { await clean(items, authority: .approvedByUser) }
     }
 
     func approve(_ item: CleanupItem) {

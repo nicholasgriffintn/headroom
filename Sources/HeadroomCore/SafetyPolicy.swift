@@ -53,9 +53,11 @@ public struct SafetyPolicy: Sendable {
         return .needsApproval("\(Self.lastUsed(idleTime)). No uncommitted work, and its branch is kept")
     }
 
-    public func cache(isInUse: Bool, age: TimeInterval?, minimumAge: TimeInterval) -> Verdict {
+    public func cache(isInUse: Bool, age: TimeInterval?, minimumAge: TimeInterval,
+                      review: String? = nil) -> Verdict {
         if isInUse { return .leftAlone("In use right now") }
         guard let age, age >= minimumAge else { return .leftAlone("Too recent") }
+        if let review { return .needsApproval(review) }
         return isLowOnSpace ? .automatic : .needsApproval("Speeds up installs. Cleared when space is low")
     }
 

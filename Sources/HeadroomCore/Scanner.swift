@@ -103,10 +103,13 @@ public struct Scanner: Sendable {
     }
 
     private func verdict(for rule: CacheRule, inspector: UsageInspector, policy: SafetyPolicy) -> Verdict {
-        policy.cache(
+        if rule.review != nil, inspector.processes.isRunning(anyOf: rule.blockingCommands) {
+            return .leftAlone("Quit the app or finish active builds, then scan again")
+        }
+        return policy.cache(
             isInUse: inspector.isInUse(rule),
             age: FileFacts.latestModification(in: rule.path, depth: 1).map(policy.now.timeIntervalSince),
-            minimumAge: rule.minimumAge
+            minimumAge: rule.minimumAge, review: rule.review
         )
     }
 

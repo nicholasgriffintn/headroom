@@ -3,10 +3,14 @@ import SwiftUI
 
 struct StorageView: View {
     let model: StorageModel
+    let explore: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SpaceHeader(space: model.space)
+            HStack(spacing: 18) {
+                SpaceHeader(space: model.space)
+                Button("Explore", systemImage: "chart.bar.xaxis", action: explore)
+            }
             AutomaticCleaning(model: model)
             if let problem = model.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")
@@ -30,7 +34,7 @@ struct StorageView: View {
             StorageFooter(model: model)
         }
         .padding(18)
-        .frame(width: 462, height: 566)
+        .frame(width: 510, height: 594)
     }
 }
 

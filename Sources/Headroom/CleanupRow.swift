@@ -4,6 +4,7 @@ import SwiftUI
 struct CleanupRow: View {
     let item: CleanupItem
     let model: StorageModel
+    let selecting: Bool
     @State private var confirming = false
 
     var body: some View {
@@ -24,16 +25,9 @@ struct CleanupRow: View {
                     Text(item.bytes.formattedBytes).monospacedDigit().fixedSize()
                 }
                 if item.id.hasPrefix("/") {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.id)])
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Reveal in Finder")
-                    .accessibilityLabel("Reveal \(item.title) in Finder")
+                    RevealButton(path: item.id, title: item.title)
                 }
-                if Cleaner.isAllowed(item.verdict, authority: .approvedByUser) {
+                if !selecting, Cleaner.isAllowed(item.verdict, authority: .approvedByUser) {
                     Button("Delete…") { confirming.toggle() }
                         .controlSize(.small)
                         .disabled(model.isBusy || confirming)
@@ -56,6 +50,7 @@ struct CleanupRow: View {
         .padding(.vertical, 9)
         .padding(.trailing, 8)
         .help(item.id)
+        .onChange(of: selecting) { confirming = false }
         .onChange(of: model.isBusy) { confirming = false }
     }
 

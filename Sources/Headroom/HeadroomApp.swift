@@ -5,7 +5,7 @@ struct HeadroomApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            StorageView(model: delegate.model)
+            StorageView(model: delegate.model, explore: delegate.explorer.open)
         } label: {
             MenuBarLabel(model: delegate.model)
         }
@@ -25,11 +25,13 @@ private struct MenuBarLabel: View {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = StorageModel()
+    let explorer = ExplorerWindow()
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.start()
-        if !model.isAutomatic { showWindow() }
+        let review = CommandLine.arguments.contains("--review")
+        model.start(review: review)
+        if review || !model.isAutomatic { showWindow() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -45,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: StorageView(model: model)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: StorageView(model: model, explore: explorer.open)))
         window.title = "Headroom"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
